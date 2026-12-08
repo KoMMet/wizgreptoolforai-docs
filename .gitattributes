@@ -1,0 +1,4 @@
+* text=auto
+# スキルは、どの環境に取り出しても LF にする（SKILL.md の先頭の設定を、どの AI でも読めるようにするため）。
+skills/** text eol=lf
+*.zip binary

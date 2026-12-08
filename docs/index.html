@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WizGrep Tool for AI 説明と使い方</title>
+  <script>
+    // Shows the page in Japanese or English without reloading it. The language is taken, in this order,
+    // from ?lang=ja or ?lang=en in the URL, from the language chosen here last time, and from the
+    // language of the browser (Japanese, or else English). Without JavaScript the page stays in Japanese.
+    (function () {
+      var root = document.documentElement;
+      var storageKey = "wizgreptoolforai-guide-lang";
+      var titles = {
+        ja: "WizGrep Tool for AI 説明と使い方",
+        en: "WizGrep Tool for AI: Overview and How to Use"
+      };
+
+      function normalize(value) {
+        if (!value) return null;
+        value = String(value).toLowerCase();
+        if (value === "ja" || value.indexOf("ja-") === 0) return "ja";
+        if (value === "en" || value.indexOf("en-") === 0) return "en";
+        return null;
+      }
+
+      function fromUrl() {
+        var match = /[?&]lang=([^&#]*)/i.exec(window.location.search);
+        if (!match) return null;
+        try {
+          return normalize(decodeURIComponent(match[1]));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function fromStorage() {
+        try {
+          return normalize(window.localStorage.getItem(storageKey));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function fromBrowser() {
+        var languages = navigator.languages && navigator.languages.length
+          ? navigator.languages
+          : [navigator.language || navigator.userLanguage || ""];
+        return normalize(languages[0]) === "ja" ? "ja" : "en";
+      }
+
+      function updateButtons(lang) {
+        var buttons = document.querySelectorAll("[data-set-lang]");
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-set-lang") === lang ? "true" : "false");
+        }
+      }
+
+      function apply(lang) {
+        root.setAttribute("lang", lang);
+        root.setAttribute("data-lang", lang);
+        document.title = titles[lang];
+        updateButtons(lang);
+      }
+
+      // Keeps ?lang= in the address in step with the choice, so that reloading the page keeps it.
+      function updateUrl(lang) {
+        if (!/[?&]lang=/i.test(window.location.search) || !window.history || !window.history.replaceState) return;
+        try {
+          var search = window.location.search.replace(/([?&]lang=)[^&#]*/i, "$1" + lang);
+          window.history.replaceState(window.history.state, "", search + window.location.hash);
+        } catch (e) {
+          // A page opened from a file may refuse it; the choice is still remembered below.
+        }
+      }
+
+      function choose(lang) {
+        apply(lang);
+        updateUrl(lang);
+        try {
+          window.localStorage.setItem(storageKey, lang);
+        } catch (e) {
+          // Storage may be unavailable (private browsing, pages opened from a file).
+        }
+      }
+
+      root.className += " js";
+      apply(fromUrl() || fromStorage() || fromBrowser());
+
+      document.addEventListener("DOMContentLoaded", function () {
+        updateButtons(root.getAttribute("data-lang"));
+        var buttons = document.querySelectorAll("[data-set-lang]");
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].addEventListener("click", function (event) {
+            choose(event.currentTarget.getAttribute("data-set-lang"));
+          });
+        }
+      });
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f5f1e8;
+      --bg-accent: #efe6d3;
+      --paper: rgba(255, 252, 246, 0.92);
+      --ink: #2b2418;
+      --muted: #6a604f;
+      --line: rgba(72, 55, 24, 0.14);
+      --brand: #8c4f2a;
+      --brand-strong: #5e2f15;
+      --brand-soft: rgba(140, 79, 42, 0.12);
+      --shadow: 0 24px 80px rgba(61, 37, 18, 0.12);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif;
+      line-height: 1.7;
+      overflow-wrap: break-word;
+      background:
+        radial-gradient(circle at top left, rgba(196, 146, 73, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(89, 129, 112, 0.16), transparent 24%),
+        linear-gradient(180deg, #f8f5ef 0%, var(--bg) 45%, #f2ebde 100%);
+    }
+
+    a {
+      color: var(--brand-strong);
+    }
+
+    .page {
+      width: min(1120px, calc(100% - 32px));
+      margin: 32px auto 64px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 42px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      background: linear-gradient(135deg, rgba(255, 250, 241, 0.96), rgba(244, 233, 208, 0.92));
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -60px -60px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(140, 79, 42, 0.18), transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--brand);
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.1rem, 4vw, 3.8rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+
+    .lead {
+      max-width: 62rem;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .jump-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .jump-links a {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 16px;
+      border: 1px solid rgba(140, 79, 42, 0.24);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.7);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    main {
+      display: grid;
+      gap: 28px;
+      margin-top: 28px;
+    }
+
+    section {
+      padding: 32px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+      line-height: 1.2;
+    }
+
+    h3 {
+      margin: 28px 0 10px;
+      font-size: 1.22rem;
+      line-height: 1.35;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    p + p,
+    p + ul,
+    p + ol,
+    ul + p,
+    ol + p,
+    p + pre,
+    pre + p,
+    ul + pre,
+    pre + ul,
+    p + .feature-grid,
+    p + .summary-list,
+    .feature-grid + h3,
+    .info-grid + h3 {
+      margin-top: 16px;
+    }
+
+    .feature-grid,
+    .info-grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .card,
+    .panel {
+      padding: 18px 20px;
+      border: 1px solid rgba(94, 47, 21, 0.12);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(247, 241, 228, 0.9));
+    }
+
+    .card h3,
+    .panel h3 {
+      margin: 0 0 8px;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    code {
+      padding: 0.1em 0.35em;
+      border-radius: 6px;
+      background: var(--brand-soft);
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 0.92em;
+      overflow-wrap: anywhere;
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px 18px;
+      overflow-x: auto;
+      border: 1px solid rgba(94, 47, 21, 0.12);
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.78);
+      font-family: "Cascadia Mono", Consolas, "BIZ UDGothic", monospace;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    pre code {
+      padding: 0;
+      border-radius: 0;
+      background: none;
+      font-size: inherit;
+      overflow-wrap: normal;
+    }
+
+    ul,
+    ol {
+      padding-left: 1.3rem;
+      margin: 0;
+    }
+
+    li + li {
+      margin-top: 8px;
+    }
+
+    .summary-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 180px) 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 12px 0;
+      border-bottom: 1px dashed rgba(72, 55, 24, 0.16);
+    }
+
+    .option-list .summary-row {
+      grid-template-columns: minmax(180px, 320px) 1fr;
+    }
+
+    .summary-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .summary-row dt {
+      font-weight: 700;
+      color: var(--brand-strong);
+    }
+
+    .summary-row dd {
+      margin: 0;
+    }
+
+    .summary-row dd p + p {
+      margin-top: 6px;
+    }
+
+    html:not([data-lang="en"]) .l-en,
+    html[data-lang="en"] .l-ja {
+      display: none !important;
+    }
+
+    .lang-switch {
+      display: none;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+
+    .js .lang-switch {
+      display: flex;
+    }
+
+    .lang-switch button {
+      min-width: 76px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 1px solid rgba(140, 79, 42, 0.32);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.75);
+      color: var(--brand-strong);
+      font: inherit;
+      font-weight: 700;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+
+    .lang-switch button:hover {
+      background: #ffffff;
+    }
+
+    .lang-switch button[aria-pressed="true"] {
+      border-color: var(--brand-strong);
+      background: var(--brand-strong);
+      color: #fffaf1;
+      cursor: default;
+    }
+
+    .lang-switch button:focus-visible,
+    .jump-links a:focus-visible {
+      outline: 3px solid #c46b2c;
+      outline-offset: 2px;
+    }
+
+    .noscript-note {
+      margin: 0 0 14px;
+      color: var(--muted);
+      text-align: right;
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(100% - 20px, 1120px);
+        margin: 18px auto 36px;
+      }
+
+      .hero,
+      section {
+        padding: 22px;
+        border-radius: 22px;
+      }
+
+      .summary-row,
+      .option-list .summary-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      .page {
+        width: auto;
+        margin: 0;
+      }
+
+      .lang-switch,
+      .noscript-note {
+        display: none !important;
+      }
+
+      .hero,
+      section {
+        box-shadow: none;
+        backdrop-filter: none;
+        background: #ffffff;
+      }
+
+      pre {
+        overflow: visible;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .card,
+      .panel,
+      pre,
+      .summary-row {
+        break-inside: avoid;
+      }
+
+      h2,
+      h3 {
+        break-after: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="lang-switch" role="group" aria-label="表示言語 / Language">
+      <button type="button" data-set-lang="ja" lang="ja" title="日本語で表示" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" lang="en" title="Show in English" aria-pressed="false">ENG</button>
+    </div>
+    <noscript>
+      <p class="noscript-note" lang="en">To read this page in English, turn on JavaScript.</p>
+    </noscript>
+
+    <header class="hero">
+      <p class="eyebrow">WizGrep Tool for AI Guide</p>
+      <div class="l-ja" lang="ja">
+        <h1>WizGrep Tool for AI 説明と使い方</h1>
+        <p class="lead">WizGrep Tool for AI（コマンド <code>wizgreptoolforai</code>）の説明です。概要、主な機能、検索する内容、インストールと起動、使い方、出力と終了コードと、プライバシーポリシーをまとめています。詳しい使い方は、<code>wizgreptoolforai --help</code> で表示できます。</p>
+        <nav class="jump-links" aria-label="ページ内リンク">
+          <a href="#overview">はじめに</a>
+          <a href="#features">主な機能</a>
+          <a href="#contents">検索する内容</a>
+          <a href="#setup">インストールと起動</a>
+          <a href="#usage">使い方</a>
+          <a href="#output">出力と終了コード</a>
+          <a href="#privacy-policy">プライバシーポリシー</a>
+        </nav>
+      </div>
+      <div class="l-en" lang="en">
+        <h1>WizGrep Tool for AI: Overview and How to Use</h1>
+        <p class="lead">This guide explains WizGrep Tool for AI (the <code>wizgreptoolforai</code> command): an overview, its main features, what it searches, installing and starting it, how to use it, its output and exit codes, and the privacy policy. Run <code>wizgreptoolforai --help</code> for the full usage.</p>
+        <nav class="jump-links" aria-label="On this page">
+          <a href="#overview">Introduction</a>
+          <a href="#features">Main features</a>
+          <a href="#contents">What is searched</a>
+          <a href="#setup">Installing and starting</a>
+          <a href="#usage">How to use</a>
+          <a href="#output">Output and exit codes</a>
+          <a href="#privacy-policy">Privacy policy</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section id="overview">
+        <div class="l-ja" lang="ja">
+          <h2>1. はじめに</h2>
+          <dl class="summary-list">
+            <div class="summary-row">
+              <dt>アプリ名</dt>
+              <dd>WizGrep Tool for AI</dd>
+            </div>
+            <div class="summary-row">
+              <dt>コマンド</dt>
+              <dd><code>wizgreptoolforai</code></dd>
+            </div>
+            <div class="summary-row">
+              <dt>アプリ概要</dt>
+              <dd>Excel、Word、PowerPoint、PDF、テキストファイルの中身を、フォルダーごと検索するコマンドライン ツールです。</dd>
+            </div>
+            <div class="summary-row">
+              <dt>アプリ特徴</dt>
+              <dd>AI エージェントが使うことを前提にしています。結果を 1 件 1 行のタブ区切りで標準出力に書き、見つかったかどうかは終了コードでも分かります。使い方は <code>wizgreptoolforai --help</code> に、AI エージェントが 1 回読めば使えるようにまとめています。</dd>
+            </div>
+            <div class="summary-row">
+              <dt>検索エンジン</dt>
+              <dd>画面で操作する検索アプリ WizGrep と同じ検索エンジンです。Office ファイルの図形やコメントなども検索します。</dd>
+            </div>
+            <div class="summary-row">
+              <dt>動作環境</dt>
+              <dd>Windows 10（バージョン 1809 以降）または Windows 11。x64、x86、ARM64。.NET ランタイムはアプリに含まれているので、別にインストールする必要はありません。</dd>
+            </div>
+            <div class="summary-row">
+              <dt>表示言語</dt>
+              <dd>メッセージとヘルプは、Windows の言語設定に従います。優先する言語の一覧で日本語が英語より上にあれば日本語、それ以外は英語で表示されます。<code>--lang ja</code> / <code>--lang en</code> で変えられます。このページは、上部のボタンで日本語と英語を切り替えられます。</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="l-en" lang="en">
+          <h2>1. Introduction</h2>
+          <dl class="summary-list">
+            <div class="summary-row">
+              <dt>App name</dt>
+              <dd>WizGrep Tool for AI</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Command</dt>
+              <dd><code>wizgreptoolforai</code></dd>
+            </div>
+            <div class="summary-row">
+              <dt>Overview</dt>
+              <dd>A command-line tool that searches the contents of Excel, Word, PowerPoint, PDF and text files in a folder and its subfolders.</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Highlights</dt>
+              <dd>Designed for AI agents. Results are written to standard output, one tab-separated line per match, and the exit code also tells whether anything was found. <code>wizgreptoolforai --help</code> explains the usage so that an AI agent can use the tool after reading it once.</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Search engine</dt>
+              <dd>The same search engine as WizGrep, a search app with a graphical user interface. It also searches the shapes, comments and more in Office files.</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Requirements</dt>
+              <dd>Windows 10 (version 1809 or later) or Windows 11, on x64, x86 or ARM64. The .NET runtime is included in the app, so it does not need to be installed separately.</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Display language</dt>
+              <dd>Messages and help follow the language settings of Windows: Japanese when Japanese comes before English in the list of preferred languages, and English otherwise. You can change it with <code>--lang ja</code> or <code>--lang en</code>. You can switch this page between Japanese and English with the buttons at the top.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="features">
+        <div class="l-ja" lang="ja">
+          <h2>主な機能</h2>
+
+          <div class="feature-grid">
+            <article class="card">
+              <h3>対応ファイル</h3>
+              <ul>
+                <li>テキストファイル（txt）</li>
+                <li>Excel ファイル（xlsx, xlsm, xls）</li>
+                <li>Word ファイル（docx, docm, doc）</li>
+                <li>PowerPoint ファイル（pptx, pptm, ppt）</li>
+                <li>PDF（pdf）</li>
+              </ul>
+              <p class="muted"><code>--custom-extension</code> で指定した拡張子や、<code>--type all</code> のときの未対応の拡張子は、テキストファイルとして読み取ります。</p>
+            </article>
+
+            <article class="card">
+              <h3>キーワード</h3>
+              <p>最大 5 キーワードまで指定できます。AND 検索（既定）と OR 検索を切り替えられます。</p>
+              <p class="muted">AND 検索のとき、Excel のセルは行単位で判定します。すべてのキーワードが同じ行のいずれかのセルに見つかれば一致し、位置には最初に一致したセルが表示されます。</p>
+            </article>
+
+            <article class="card">
+              <h3>検索対象の広さ</h3>
+              <p>Office ファイルではセルや本文だけでなく、図形テキストやコメント、ヘッダー/フッター、ノート、グラフ、ハイパーリンク、文書プロパティなども検索できます。PDF では本文のほか、注釈、しおり、フォームの入力値も検索できます。</p>
+              <p class="muted">詳しくは「<a href="#contents">検索する内容</a>」を見てください。</p>
+            </article>
+          </div>
+
+          <h3>そのほかの機能</h3>
+          <div class="info-grid">
+            <article class="panel">
+              <h3>正規表現</h3>
+              <p><code>--regex</code> で、キーワードを .NET の正規表現として扱います。照合に時間がかかりすぎる式は、検索を止めて知らせます。</p>
+            </article>
+            <article class="panel">
+              <h3>大文字小文字</h3>
+              <p>既定では大文字と小文字を区別しません。区別するときは <code>--case-sensitive</code> を付けます。</p>
+            </article>
+            <article class="panel">
+              <h3>対象の絞り込み</h3>
+              <p>ファイルの種別（<code>--type</code>）、追加の拡張子（<code>--custom-extension</code>）、対象外の拡張子（<code>--exclude-extension</code>）、対象外のフォルダー（<code>--exclude-folder</code>）を指定できます。</p>
+            </article>
+            <article class="panel">
+              <h3>Excel の検索対象</h3>
+              <p>既定では、Excel の表示どおりの文字列（<code>1,234</code>、<code>50%</code>、<code>2024年1月15日</code> など）で検索します。表示形式を外した値（<code>1234</code>、<code>0.5</code> など）でも見つかります。<code>--excel-target formula</code> では、数式のセルを数式（<code>=SUM(A1:A3)</code> など）で検索します。</p>
+            </article>
+            <article class="panel">
+              <h3>インデックス</h3>
+              <p>ファイルから抽出したテキストを、ファイルごとのインデックスとして保存します。2 回目からは、更新されていないファイルを読み直さないので速くなります。検索結果は変わりません。<code>--index off</code> で使わないようにできます。</p>
+            </article>
+            <article class="panel">
+              <h3>読み取りやすい出力</h3>
+              <p>列の中に改行やタブが入らないタブ区切りで、ファイルパスは既定で検索したフォルダーからの相対パスです。<code>--max-results</code> で件数を、<code>--output files</code> でファイルのパスだけに絞れます。</p>
+            </article>
+            <article class="panel">
+              <h3>設定ファイル</h3>
+              <p>よく使う設定を Markdown ファイルに書いておき、<code>--settings</code> で読み込めます。引数で指定した設定は、設定ファイルの同じ設定を置き換えます。</p>
+            </article>
+            <article class="panel">
+              <h3>誤りの案内</h3>
+              <p>引数や設定の誤りは、見つかったものをまとめて表示します。綴りの近いオプションや、grep や ripgrep の書き方（<code>-i</code>、<code>-l</code>、<code>--include</code> など）に当たる設定を案内します。</p>
+            </article>
+            <article class="panel">
+              <h3>表計算ソフト向けの出力</h3>
+              <p><code>--output-file</code> で、BOM 付きの UTF-8 のファイルに書き出せます。<code>--escape-formulas</code> を付けると、<code>=</code> などで始まる項目の先頭に <code>'</code> を付け、Excel で開いたときに数式として計算されないようにします。</p>
+            </article>
+          </div>
+        </div>
+        <div class="l-en" lang="en">
+          <h2>Main features</h2>
+
+          <div class="feature-grid">
+            <article class="card">
+              <h3>Supported files</h3>
+              <ul>
+                <li>Text files (txt)</li>
+                <li>Excel files (xlsx, xlsm, xls)</li>
+                <li>Word files (docx, docm, doc)</li>
+                <li>PowerPoint files (pptx, pptm, ppt)</li>
+                <li>PDF (pdf)</li>
+              </ul>
+              <p class="muted">Files with an extension given with <code>--custom-extension</code>, and files of unsupported types with <code>--type all</code>, are read as text files.</p>
+            </article>
+
+            <article class="card">
+              <h3>Keywords</h3>
+              <p>You can give up to five keywords, and switch between AND search (the default) and OR search.</p>
+              <p class="muted">In an AND search, Excel cells are checked row by row: a row matches when every keyword is found in one of its cells. The location shows the first cell that matched.</p>
+            </article>
+
+            <article class="card">
+              <h3>Wide search coverage</h3>
+              <p>In Office files, the tool searches not only cells and body text but also the text of shapes, comments, headers and footers, notes, charts, hyperlinks, document properties and more. In PDFs, it also searches annotations, bookmarks and the values entered in forms.</p>
+              <p class="muted">For details, see "<a href="#contents">What is searched</a>".</p>
+            </article>
+          </div>
+
+          <h3>Other features</h3>
+          <div class="info-grid">
+            <article class="panel">
+              <h3>Regular expressions</h3>
+              <p>With <code>--regex</code>, keywords are treated as .NET regular expressions. If an expression takes far too long to match, the search is stopped and you are told why.</p>
+            </article>
+            <article class="panel">
+              <h3>Match case</h3>
+              <p>By default, uppercase and lowercase letters are not distinguished. Add <code>--case-sensitive</code> to distinguish them.</p>
+            </article>
+            <article class="panel">
+              <h3>Choosing what to search</h3>
+              <p>You can set the file types (<code>--type</code>), extra extensions (<code>--custom-extension</code>), extensions to leave out (<code>--exclude-extension</code>) and folders to leave out (<code>--exclude-folder</code>).</p>
+            </article>
+            <article class="panel">
+              <h3>Excel search target</h3>
+              <p>By default, cells are searched by the text exactly as Excel displays it (<code>1,234</code>, <code>50%</code>, <code>2024年1月15日</code> and so on). Values without the format (<code>1234</code>, <code>0.5</code> and so on) are also found. With <code>--excel-target formula</code>, cells that have a formula are searched by the formula (such as <code>=SUM(A1:A3)</code>).</p>
+            </article>
+            <article class="panel">
+              <h3>Index</h3>
+              <p>The text extracted from each file is saved as an index for that file. Later searches do not read unchanged files again, so they are much faster. The results are the same. Use <code>--index off</code> to search without it.</p>
+            </article>
+            <article class="panel">
+              <h3>Easy-to-read output</h3>
+              <p>Tab-separated, with no line breaks or tabs inside a column. By default, file paths are relative to the folder searched. Limit the output with <code>--max-results</code>, or list only file paths with <code>--output files</code>.</p>
+            </article>
+            <article class="panel">
+              <h3>Settings file</h3>
+              <p>Settings you use often can be kept in a Markdown file and read with <code>--settings</code>. A setting given as an argument replaces the same setting of the file.</p>
+            </article>
+            <article class="panel">
+              <h3>Help with mistakes</h3>
+              <p>Mistakes in the arguments and settings are all reported at once. Options with a similar spelling, and the settings that match grep and ripgrep options (<code>-i</code>, <code>-l</code>, <code>--include</code> and so on), are suggested.</p>
+            </article>
+            <article class="panel">
+              <h3>Output for spreadsheets</h3>
+              <p><code>--output-file</code> writes the output to a file in UTF-8 with BOM. With <code>--escape-formulas</code>, items starting with <code>=</code> and the like get a leading <code>'</code>, so that Excel does not calculate them as formulas when you open the file.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="contents">
+        <div class="l-ja" lang="ja">
+          <h2>検索する内容</h2>
+          <p>ファイルの種類ごとに、次の内容を検索します。検索結果は、Excel ではシートの行（位置には一致したセル、内容には行全体を表示します）、Word と PowerPoint では段落、PDF とテキストファイルでは行ごとに 1 件です。同じ行の中で何度一致しても 1 件です。</p>
+
+          <div class="feature-grid">
+            <article class="card">
+              <h3>Excel</h3>
+              <ul>
+                <li>セルの表示値、または数式</li>
+                <li>図形、コメント、ヘッダー/フッター（先頭ページ用、偶数ページ用を含む）</li>
+                <li>グラフのタイトルなどの文字と、グラフに直接入力した系列名・項目名（xlsx, xlsm）</li>
+                <li>SmartArt、ハイパーリンク、代替テキスト、文書プロパティ（xlsx, xlsm）</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>Word</h3>
+              <ul>
+                <li>本文の段落（表のセルを含む）</li>
+                <li>テキストボックス、ヘッダー/フッター、脚注、文末脚注、コメント</li>
+                <li>数式の文字（docx, docm。例: <code>x+y=z</code>）</li>
+                <li>グラフ（系列名・項目名を含む）、SmartArt、ハイパーリンク、代替テキスト、文書プロパティ（docx, docm）</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>PowerPoint</h3>
+              <ul>
+                <li>スライドの図形と表、ノート、コメント</li>
+                <li>スライドマスター、スライドレイアウト（pptx, pptm）</li>
+                <li>グラフ（系列名・項目名を含む）、SmartArt、ハイパーリンク、代替テキスト、文書プロパティ（pptx, pptm）</li>
+                <li>[ヘッダーとフッター] で設定した文字と、ワードアート（PowerPoint 97–2003 で作った ppt）</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>PDF</h3>
+              <ul>
+                <li>ページの文字（行ごと。折り返した行はつなぎます）</li>
+                <li>注釈、しおり、ハイパーリンク、文書プロパティ</li>
+                <li>フォームの項目のツールヒントと入力値（リスト ボックスやコンボ ボックスは、選ばれている項目の表示名）</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>テキスト</h3>
+              <ul>
+                <li>行ごとの文字</li>
+                <li>文字コードは自動で判定します（BOM、UTF-16、UTF-8、Shift_JIS）。</li>
+              </ul>
+            </article>
+          </div>
+
+          <h3>Excel の数式</h3>
+          <p><code>--excel-target formula</code> を指定すると、数式のセルを、Microsoft 365 の Excel の数式バーと同じ書き方で検索します。</p>
+          <ul>
+            <li>動的配列に対応していない Excel（Excel 2019 以前）やほかのアプリで保存された数式にも、Excel が表示する暗黙の共通部分演算子 <code>@</code> を付けます（<code>=@A1:A10</code>、<code>=SUM(@A1:A3*2)</code>、<code>=@INDIRECT("A1")</code> など）。テーブルの構造化参照や <code>LET</code>、<code>LAMBDA</code> を使った数式などには付けません。</li>
+            <li>What-If 分析のデータ テーブルのセルは、どのセルも <code>=TABLE(行の代入セル,列の代入セル)</code> として検索します（<code>=TABLE(A1,B1)</code>、<code>=TABLE(,A1)</code>）。</li>
+            <li>保存場所の分からないブックへの参照は、リンクの番号（<code>[1]</code>）ではなく、Excel と同じ表記（<code>[Book1]Sheet1!A1</code> など）になります。</li>
+            <li>xls の数式も同じ書き方です。ほかのブックへの参照は、ドライブ名やネットワーク共有を含むフルパスになり、列全体や行全体の参照は <code>$</code> を残した形（<code>$A:$A</code>、<code>$1:$1</code>）になります。</li>
+          </ul>
+
+          <h3>段落の中の改行</h3>
+          <p>Word と PowerPoint の段落の中の改行（Shift+Enter）の前後は、別の検索結果になります。位置の表示（段落番号や図形の名前）はどれも同じで、段落番号は増えません。段落の中にある改ページや段区切りも同じです。ただし、Word で改ページ（Ctrl+Enter）や段区切りを挿入すると、ふつうは段落も分かれるので、その後ろの文字は別の段落になり、段落番号が増えます。改行の前と後ろにまたがる語は、1 つの語としては一致しません。</p>
+          <p>表のセル、テキストボックス、ノート、ヘッダー/フッター、脚注、Word と PowerPoint のコメント、グラフのタイトルなどの文字（Excel のグラフを含む）の中の改行も同じです。空白だけの行は結果に出ません。</p>
+
+          <h3>PDF の行</h3>
+          <p>PDF には段落の区切りが記録されていないので、ページの上の文字の位置から行を組み立てます。</p>
+          <ul>
+            <li>列の幅いっぱいまで書かれて折り返した行は、次の行とつないで 1 件にします。字下げした段落や、図の横に回り込んだ文章も、その幅いっぱいまで書かれていればつなぎます。住所、箇条書き、見出し、「名前: 値」のような短い行はつなぎません。</li>
+            <li>段組みの文書で、段の下の端から次の段の上に続く段落は、同じページの中なら 1 件にします。ページをまたぐ段落はつなぎません。</li>
+            <li>字間を広げた文字列や、均等割り付けした項目名（<code>TEL</code>、<code>Name</code> など）は、1 文字ずつに分けずに 1 つの語にします。</li>
+            <li>壊れたページがあっても、読めるページは検索します。どのページも読めなかったときだけ、読み取れなかったファイルになります。</li>
+            <li>離れた文字列が非常に多いページ（図面や地図など。2,000 か所を超えるもの）は、速く検索するために、段をまたいで段落をつなぎません。</li>
+          </ul>
+
+          <h3>検索しないもの</h3>
+          <ul>
+            <li>Office のロックファイル（<code>~$</code> で始まるファイル）、フォルダーへのリンク（ジャンクション）、インデックスの保存先。</li>
+            <li>PowerPoint のスライド番号と、自動で更新される日付・時刻（ppt を含む）。固定の文字で入力したフッターや日付は検索します。</li>
+            <li>グラフの数値と、Excel のグラフの系列名・項目名のうちセルから取っているもの（そのセルとして見つかります）。1 つのグラフから検索する系列名と項目名は 1,000 件までです。</li>
+            <li>PDF のフォームの項目の内部の名前と、チェックボックスやラジオボタンの状態の名前（<code>Yes</code> など）。</li>
+            <li>doc の数式。今の PowerPoint が ppt に保存したワードアート、SmartArt、グラフ（ppt では画像として保存されるため。pptx では検索できます）。</li>
+            <li>Word の変更履歴で削除された文字。</li>
+          </ul>
+        </div>
+        <div class="l-en" lang="en">
+          <h2>What is searched</h2>
+          <p>The tool searches the following in each kind of file. Each search result is one row of a sheet in Excel (the location shows the matching cell, and the content shows the whole row), one paragraph in Word and PowerPoint, and one line in PDFs and text files. A line that matches several times is still one result.</p>
+
+          <div class="feature-grid">
+            <article class="card">
+              <h3>Excel</h3>
+              <ul>
+                <li>The display value or the formula of each cell</li>
+                <li>Shapes, comments, and headers and footers (including those for the first page and for even pages)</li>
+                <li>Text in charts, such as titles, and series and category names typed directly into a chart (xlsx, xlsm)</li>
+                <li>SmartArt, hyperlinks, alt text and document properties (xlsx, xlsm)</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>Word</h3>
+              <ul>
+                <li>Paragraphs of the body text, including table cells</li>
+                <li>Text boxes, headers and footers, footnotes, endnotes and comments</li>
+                <li>The text of equations (docx, docm; for example <code>x+y=z</code>)</li>
+                <li>Charts (including series and category names), SmartArt, hyperlinks, alt text and document properties (docx, docm)</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>PowerPoint</h3>
+              <ul>
+                <li>Shapes and tables on slides, notes and comments</li>
+                <li>Slide masters and slide layouts (pptx, pptm)</li>
+                <li>Charts (including series and category names), SmartArt, hyperlinks, alt text and document properties (pptx, pptm)</li>
+                <li>Text set in Header and Footer, and WordArt (ppt files made with PowerPoint 97–2003)</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>PDF</h3>
+              <ul>
+                <li>The text of each page, line by line (wrapped lines are joined)</li>
+                <li>Annotations, bookmarks, hyperlinks and document properties</li>
+                <li>The tooltips and entered values of form fields (for list boxes and combo boxes, the displayed name of the selected item)</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>Text</h3>
+              <ul>
+                <li>The text, line by line</li>
+                <li>The encoding is detected automatically (BOM, UTF-16, UTF-8, Shift_JIS).</li>
+              </ul>
+            </article>
+          </div>
+
+          <h3>Excel formulas</h3>
+          <p>With <code>--excel-target formula</code>, cells that have a formula are searched by the formula as the formula bar of Excel for Microsoft 365 shows it.</p>
+          <ul>
+            <li>Formulas saved without dynamic arrays, by Excel 2019 or earlier or by other apps, also get the implicit intersection operator <code>@</code> where Excel shows it (<code>=@A1:A10</code>, <code>=SUM(@A1:A3*2)</code>, <code>=@INDIRECT("A1")</code> and so on). Formulas with structured table references, <code>LET</code> or <code>LAMBDA</code>, and some others, do not get it.</li>
+            <li>Every cell of a What-If data table is searched as <code>=TABLE(row input cell,column input cell)</code> (<code>=TABLE(A1,B1)</code>, <code>=TABLE(,A1)</code>).</li>
+            <li>A reference to a workbook whose location is unknown is written as Excel writes it (<code>[Book1]Sheet1!A1</code> and so on), not with a link number (<code>[1]</code>).</li>
+            <li>Formulas in xls files are written the same way. References to other workbooks show the full path, including the drive letter or network share, and references to whole columns and rows keep their <code>$</code> (<code>$A:$A</code>, <code>$1:$1</code>).</li>
+          </ul>
+
+          <h3>Line breaks inside a paragraph</h3>
+          <p>In Word and PowerPoint, the text before and after a line break inside a paragraph (Shift+Enter) becomes separate search results. They all show the same location (paragraph number or shape name), and the paragraph number does not go up. The same applies to a page break or a column break inside a paragraph. However, when you insert a page break (Ctrl+Enter) or a column break in Word, Word usually ends the paragraph as well, so the text after the break is in another paragraph and has a higher paragraph number. A word that runs across a break does not match as one word.</p>
+          <p>The same applies to line breaks in table cells, text boxes, notes, headers and footers, footnotes, Word and PowerPoint comments, and text in charts such as titles (including Excel charts). Lines with only spaces are not shown in the results.</p>
+
+          <h3>Lines in PDFs</h3>
+          <p>PDFs do not record where paragraphs begin and end, so the tool rebuilds the lines from the positions of the characters on each page.</p>
+          <ul>
+            <li>A line that fills the width of its column and wraps is joined with the next line into one result. Indented paragraphs and text that wraps beside a picture are joined as well, when their lines fill that width. Short lines, such as addresses, list items, headings and "Name: value" lines, are not joined.</li>
+            <li>In a document with columns, a paragraph that continues from the bottom of one column to the top of the next is one result when both are on the same page. Paragraphs that continue onto the next page are not joined.</li>
+            <li>Letter-spaced text and labels spread evenly across a cell (<code>TEL</code>, <code>Name</code> and so on) are kept as one word instead of being split into single letters.</li>
+            <li>If some pages are damaged, the pages that can be read are still searched. The file is reported as unreadable only when no page can be read.</li>
+            <li>On a page with a very large number of separate pieces of text (more than 2,000, as in drawings and maps), paragraphs are not joined across columns, so that the page can be searched quickly.</li>
+          </ul>
+
+          <h3>What is not searched</h3>
+          <ul>
+            <li>Office lock files (files whose names start with <code>~$</code>), links to folders (junctions), and the index folder.</li>
+            <li>Slide numbers and automatically updated dates and times in PowerPoint (also in ppt files). Footers and dates typed as fixed text are searched.</li>
+            <li>The numbers in charts, and the series and category names of Excel charts that are taken from cells (they are found as those cells). Up to 1,000 series and category names are searched per chart.</li>
+            <li>The internal names of PDF form fields, and the state names of check boxes and option buttons (such as <code>Yes</code>).</li>
+            <li>Equations in doc files. WordArt, SmartArt and charts saved in ppt files by the current PowerPoint (they are saved as pictures in ppt files; they are searched in pptx files).</li>
+            <li>Text deleted with Track Changes in Word.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="setup">
+        <div class="l-ja" lang="ja">
+          <h2>2. インストールと起動</h2>
+
+          <h3>2-1. インストール</h3>
+          <p>Microsoft Store から「WizGrep Tool for AI」をインストールします。インストールすると、コマンド <code>wizgreptoolforai</code> を、PowerShell、コマンド プロンプト、Git Bash などのターミナルや、AI エージェントから実行できます。</p>
+          <p>コマンドが見つからないときは、Windows の設定の「アプリ実行エイリアス」で、WizGrep Tool for AI（<code>wizgreptoolforai.exe</code>）がオンになっているか確かめてください。</p>
+
+          <h3>2-2. 起動して確かめる</h3>
+          <p>ターミナルで次のように実行すると、バージョンと使い方が表示されます。</p>
+          <pre><code>wizgreptoolforai --version
+wizgreptoolforai --help</code></pre>
+          <p>スタートメニューから起動すると、新しいウィンドウに使い方を表示し、キーを押すと閉じます。検索するときは、ターミナルから引数を付けて実行します。</p>
+
+          <h3>2-3. AI エージェントから使う</h3>
+          <p>AI 用のスキル（このツールの使い方を AI に教えるファイル）を用意しています。Claude、ChatGPT（Codex）、Gemini、GitHub Copilot などに入れておくと、AI が使い方を知ったうえで検索します。</p>
+          <ul>
+            <li>ダウンロード: <a href="skills/wizgreptoolforai-skill-ja.zip">日本語版（ZIP）</a>、<a href="skills/wizgreptoolforai-skill-en.zip">英語版（ZIP）</a></li>
+            <li>入れ方: <a href="https://github.com/KoMMet/wizgreptoolforai-docs/blob/main/skills/README.md">AI ごとの置き場所と手順</a></li>
+          </ul>
+          <p>スキルを使わないときは、AI エージェントへの指示（エージェントが読むルールや指示のファイルなど）に、たとえば次のように書いておくと、AI エージェントがこのツールで検索するようになります。</p>
+          <pre><code>Excel、Word、PowerPoint、PDF、テキストファイルの中身を検索するときは、wizgreptoolforai を使う。
+使い方は、最初に wizgreptoolforai --help を実行して確かめる。</code></pre>
+          <ul>
+            <li>AI エージェントが読む出力で日本語が文字化けするときは、<code>--encoding utf-8</code> を付けるよう指示してください（「<a href="#output">出力と終了コード</a>」の 4-4）。</li>
+            <li>検索結果（ファイルの内容の一部を含みます）は、このツールを実行した AI エージェントに渡ります。詳しくは「<a href="#privacy-policy">プライバシーポリシー</a>」を見てください。</li>
+          </ul>
+        </div>
+        <div class="l-en" lang="en">
+          <h2>2. Installing and starting</h2>
+
+          <h3>2-1. Installing</h3>
+          <p>Install "WizGrep Tool for AI" from the Microsoft Store. Once installed, the <code>wizgreptoolforai</code> command can be run from terminals such as PowerShell, Command Prompt and Git Bash, and from AI agents.</p>
+          <p>If the command is not found, check in the Windows settings, under App execution aliases, that WizGrep Tool for AI (<code>wizgreptoolforai.exe</code>) is turned on.</p>
+
+          <h3>2-2. Starting it</h3>
+          <p>Run the following in a terminal to see the version and the usage.</p>
+          <pre><code>wizgreptoolforai --version
+wizgreptoolforai --help</code></pre>
+          <p>When started from the Start menu, it shows the usage in a new window, which closes when you press a key. To search, run it with arguments from a terminal.</p>
+
+          <h3>2-3. Using it from an AI agent</h3>
+          <p>Skills for AI (files that teach an AI how to use this tool) are available. Add one to Claude, ChatGPT (Codex), Gemini, GitHub Copilot and the like, and the AI searches knowing how the tool works.</p>
+          <ul>
+            <li>Download: <a href="skills/wizgreptoolforai-skill-en.zip">English (ZIP)</a>, <a href="skills/wizgreptoolforai-skill-ja.zip">Japanese (ZIP)</a></li>
+            <li>How to add it: <a href="https://github.com/KoMMet/wizgreptoolforai-docs/blob/main/skills/README.en.md">folders and steps for each AI</a></li>
+          </ul>
+          <p>Without a skill, add an instruction such as the following to what your AI agent reads (its rules or instruction files, for example), and the agent will search with this tool.</p>
+          <pre><code>To search the contents of Excel, Word, PowerPoint, PDF and text files, use wizgreptoolforai.
+Run wizgreptoolforai --help first to learn how to use it.</code></pre>
+          <ul>
+            <li>If Japanese or other text is garbled in the output the agent reads, tell it to add <code>--encoding utf-8</code> (see 4-4 under "<a href="#output">Output and exit codes</a>").</li>
+            <li>The search results, which include parts of the file contents, are passed to the AI agent that ran the tool. For details, see the "<a href="#privacy-policy">Privacy policy</a>".</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="usage">
+        <div class="l-ja" lang="ja">
+          <h2>3. 使い方</h2>
+          <p>ここでは使い方を要約します。すべての設定と規則は <code>wizgreptoolforai --help</code>（英語は <code>wizgreptoolforai --help --lang en</code>）で確かめられます。</p>
+
+          <h3>3-1. 基本の形</h3>
+          <pre><code>wizgreptoolforai --keyword 見積 --folder C:\Docs</code></pre>
+          <ul>
+            <li>必須は <code>--keyword</code> だけです。ほかの設定には既定値があります。</li>
+            <li><code>--folder</code> を省略すると、カレントフォルダーを検索します。サブフォルダーも必ず検索します。</li>
+            <li><code>help</code>、<code>version</code>、<code>licenses</code> とだけ書いても、<code>--help</code>、<code>--version</code>、<code>--licenses</code> と同じです。<code>--licenses</code> は、同梱しているライブラリのライセンス文を表示します。</li>
+          </ul>
+
+          <h3>3-2. 例</h3>
+          <p>引用符は bash と PowerShell の書き方です。</p>
+          <pre><code>wizgreptoolforai --keyword 東京 --keyword 売上                         # 両方を含む行（既定は and）
+wizgreptoolforai --keyword 東京 --keyword 大阪 --condition or           # どちらかを含む行
+wizgreptoolforai --keyword '\d{3}-\d{4}' --regex                       # 正規表現（.NET）
+wizgreptoolforai --keyword 契約 --output files                          # 一致したファイルのパスだけ
+wizgreptoolforai --keyword 契約 --max-results 50                        # 最初の 50 件で打ち切る
+wizgreptoolforai --keyword VLOOKUP --type excel --excel-target formula  # Excel の数式を検索する
+wizgreptoolforai --keyword TODO --custom-extension md,cs               # .md と .cs だけを検索する
+wizgreptoolforai --keyword TODO --type word,pdf --exclude-folder bin,obj,.git
+wizgreptoolforai --keyword 見積 --path absolute --encoding utf-8         # 絶対パスで、UTF-8 で出力する
+wizgreptoolforai --keyword 単価 --output-file out.tsv --escape-formulas  # Excel で開くファイルに書く
+wizgreptoolforai --settings search.md --keyword 新しい語                # 設定ファイルのキーワードだけを置き換える</code></pre>
+
+          <h3>3-3. 引数の規則</h3>
+          <ul>
+            <li><code>--名前 値</code> か <code>--名前=値</code> と書きます。on / off の設定は、値を省略すると on です（<code>--regex</code> は <code>--regex on</code> と同じ）。値は <code>on</code> か <code>off</code> です（<code>true</code> / <code>false</code> は使えません）。</li>
+            <li>引用符は、bash と PowerShell では <code>'...'</code>、cmd では <code>"..."</code> です。cmd と Windows PowerShell 5.1 では、<code>"..."</code> の末尾を <code>\</code> にしないでください（<code>"C:\Docs\"</code> ではなく <code>"C:\Docs"</code>）。</li>
+            <li>キーワードは 5 個まで、<code>--keyword</code> を繰り返して指定します（<code>,</code> では区切りません）。<code>--type</code>、<code>--custom-extension</code>、<code>--exclude-extension</code> は、繰り返すほか <code>,</code> で区切っても書けます。<code>--exclude-folder</code> は、繰り返すか <code>;</code> で区切ります。</li>
+            <li>指定する相対パスの基準は、カレントフォルダーです（<code>--exclude-folder</code> だけは <code>--folder</code>、設定ファイルの中ではそのファイルのあるフォルダー）。</li>
+            <li>引数・設定ファイル・値の誤りは、見つかったものをまとめて標準エラー出力に書き、終了コード 2 で終わります（検索はしません）。</li>
+          </ul>
+
+          <h3>3-4. 設定の一覧</h3>
+          <dl class="summary-list option-list">
+            <div class="summary-row">
+              <dt><code>--keyword &lt;文字列&gt;</code></dt>
+              <dd><p>必須。検索キーワード。5 個まで指定でき、複数のときは <code>--keyword</code> を繰り返します。</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--folder &lt;パス&gt;</code></dt>
+              <dd><p>検索対象フォルダー。サブフォルダーも必ず検索します。フォルダーへのリンク（ジャンクション）はたどりません。</p><p class="muted">既定: カレントフォルダー</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--condition and|or</code></dt>
+              <dd><p>キーワードが複数のときの条件。and: すべてを含む行 / or: いずれかを含む行。</p><p class="muted">既定: and</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--type excel,word,powerpoint,pdf,text|all</code></dt>
+              <dd><p>対象ファイルの種別。excel: .xlsx .xlsm .xls / word: .docx .docm .doc / powerpoint: .pptx .pptm .ppt / pdf: .pdf / text: .txt だけ / all: 拡張子を問わずすべてのファイル（未対応の形式はテキストとして読み、バイナリに見えるファイルは読み飛ばします。ほかの種別や <code>--custom-extension</code> とは一緒に使えません）。</p><p class="muted">既定: excel,word,powerpoint,pdf,text（<code>--custom-extension</code> だけを指定したときは、その拡張子だけ）</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--custom-extension &lt;拡張子&gt;</code></dt>
+              <dd><p>検索する拡張子（<code>.csv</code>、<code>csv</code>、<code>*.csv</code> のどれでも可）。これだけを指定するとその拡張子だけを、<code>--type</code> と一緒に指定すると <code>--type</code> の種別に加えて検索します。未対応の形式はテキストとして読みます。</p><p class="muted">既定: なし</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--exclude-extension &lt;拡張子&gt;</code></dt>
+              <dd><p>対象外にする拡張子（例: <code>.bak</code>）。</p><p class="muted">既定: なし</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--exclude-folder &lt;名前|パス&gt;</code></dt>
+              <dd><p>対象外にするフォルダー。名前だけ（<code>bin</code>）なら、どの階層にあってもその名前のフォルダーを除外します。パス（<code>.\bin</code>、<code>src\bin</code>、<code>C:\Temp</code>）なら、そのフォルダーだけを除外します。ワイルドカードは使えません。</p><p class="muted">既定: なし</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--case-sensitive [on|off]</code></dt>
+              <dd><p>大文字と小文字を区別します。</p><p class="muted">既定: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--regex [on|off]</code></dt>
+              <dd><p>キーワードを .NET の正規表現として扱います。照合は 1 行（Excel は 1 セル）ごとです。</p><p class="muted">既定: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--excel-target display|formula</code></dt>
+              <dd><p>display: Excel の表示どおりの文字列で検索します（表示形式を外した値でも見つかります）。formula: 数式のセルは数式で、それ以外のセルは値で検索します。</p><p class="muted">既定: display</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--remove-excel-linebreaks [on|off]</code></dt>
+              <dd><p>Excel のセル内改行を、on なら空白に、off なら記号 <code>↵</code> にします。</p><p class="muted">既定: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--realtime [on|off]</code></dt>
+              <dd><p>on: 見つかるたびに出力します（途中で止めても、それまでの結果が残ります）。off: 検索が終わってからまとめて出力します。順序は同じです。</p><p class="muted">既定: on</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--index [on|off]</code></dt>
+              <dd><p>インデックス（ファイルから抽出したテキストのキャッシュ）を使います。検索結果は on / off で変わりません。</p><p class="muted">既定: on</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--index-dir &lt;パス&gt;</code></dt>
+              <dd><p>インデックスの保存先フォルダー。<code>--index off</code> のときは指定できません。検索対象のフォルダーと重ねられません（検索対象が保存先そのものかその中にあるとき、または保存先が検索対象の中にあるときはエラー）。既定の保存先だけは、検索対象の中にあってもエラーにせず、検索から外します。同じフォルダーを別の書き方（<code>\\?\C:\...</code> の形、ジャンクション、<code>subst</code> のドライブなど）で指定しても、同じ場所として判定します。</p><p class="muted">既定: <code>%LocalAppData%\WizGrep\Index</code></p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--rebuild-index [on|off]</code></dt>
+              <dd><p>検索の前に、検索対象のフォルダーのインデックスを削除して作り直します。通常は不要です（変更されたファイルは自動で読み直します）。</p><p class="muted">既定: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--output results|files</code></dt>
+              <dd><p>results: 一致した行（タブ区切り） / files: 一致したファイルのパスだけ（1 行に 1 つ）。</p><p class="muted">既定: results</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--output-file &lt;パス&gt;</code></dt>
+              <dd><p>出力先のファイル（BOM 付きの UTF-8。既存のファイルは上書きします）。検索対象に含まれる場所は指定できません。</p><p class="muted">既定: 標準出力</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--max-results &lt;数&gt;</code></dt>
+              <dd><p>出力する件数の上限（<code>--output files</code> ならファイル数）。上限に達したら検索を打ち切り、標準エラー出力で知らせます。<code>| head</code> で切らずにこれを使います。</p><p class="muted">既定: 無制限</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--path relative|absolute</code></dt>
+              <dd><p>relative: <code>--folder</code> からの相対パス（基準のフォルダーは列見出しに書きます） / absolute: 絶対パス。標準エラー出力のパスも同じ書き方です。</p><p class="muted">既定: relative</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--show-conditions [on|off]</code></dt>
+              <dd><p>出力の先頭に検索条件を付けます。</p><p class="muted">既定: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--escape-formulas [on|off]</code></dt>
+              <dd><p>出力を Excel などの表計算ソフトで開くときに on にします。結果の行の各項目のうち、<code>=</code> か <code>@</code> で始まるものと、数値でない <code>+</code> か <code>-</code> で始まるものの先頭に <code>'</code> を付け、数式として計算されないようにします（<code>-5</code> や <code>+1,234</code> は数値なのでそのまま）。全角の <code>＝</code> <code>＠</code> <code>＋</code> <code>－</code> も同じに扱い、<code>"</code> で囲まれた項目（<code>"=1+1"</code>）は中身で判定します。<code>-</code> や <code>----</code> のように記号だけの項目はそのままです。判定は先頭の文字によるので、Excel が数式としては扱わない項目（<code>-1e5</code> など）にも付くことがあります。列見出しと、<code>--show-conditions</code> の検索条件の行（区切り線を除く）にも同じ処理をし、検索条件にこの設定の行が加わります。</p><p class="muted">既定: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--progress [on|off]</code></dt>
+              <dd><p>進捗と完了メッセージを標準エラー出力に書きます。</p><p class="muted">既定: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--encoding auto|utf-8|console</code></dt>
+              <dd><p>パイプやリダイレクトに書くときの文字コード（4-4 を参照）。環境変数 <code>WIZGREP_ENCODING</code> でも指定できます（この設定が優先）。</p><p class="muted">既定: auto</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--lang ja|en</code></dt>
+              <dd><p>メッセージとヘルプの言語。出力の列見出し、位置のラベル、検索条件の見出しもこれに従います。</p><p class="muted">既定: Windows の言語設定</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--settings &lt;パス&gt;</code></dt>
+              <dd><p>設定ファイルを読み込みます（3-5 を参照）。</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--help</code> / <code>--version</code> / <code>--licenses</code></dt>
+              <dd><p>使い方、バージョン、同梱しているライブラリのライセンス文を表示します（終了コード 0）。</p></dd>
+            </div>
+          </dl>
+
+          <h3>3-5. 設定ファイル</h3>
+          <p>よく使う設定を Markdown ファイルに書いておき、<code>--settings</code> で読み込めます。<code>- 名前: 値</code> の形の箇条書きだけが設定で、見出し、段落、引用、HTML コメント、コードブロックは無視されるので、説明やメモを自由に書けます。</p>
+          <pre><code># 見積の検索
+
+- folder: C:\Docs
+- exclude-folder: bin
+- keyword: 見積</code></pre>
+          <ul>
+            <li>引数と一緒に使えます。引数で指定した設定は、設定ファイルの同じ設定をすべて置き換えます。</li>
+            <li>値は書いたとおりに読むので、引用符は要りません（<code>"..."</code> や <code>'...'</code> で囲むとエラーになります。パスだけは <code>"..."</code> で囲めます）。記号、前後の空白、引用符、<code> # </code> を含む値は、バッククォートで囲みます。</li>
+            <li>形式が違う箇条書きや知らない名前、行頭の <code>- </code> を付け忘れた設定の行は、エラーになります。</li>
+          </ul>
+        </div>
+        <div class="l-en" lang="en">
+          <h2>3. How to use</h2>
+          <p>This section summarizes the usage. All settings and rules are described in <code>wizgreptoolforai --help</code> (in English: <code>wizgreptoolforai --help --lang en</code>).</p>
+
+          <h3>3-1. Basic form</h3>
+          <pre><code>wizgreptoolforai --keyword invoice --folder C:\Docs</code></pre>
+          <ul>
+            <li>Only <code>--keyword</code> is required. Every other setting has a default.</li>
+            <li>Without <code>--folder</code>, the current folder is searched. Subfolders are always searched.</li>
+            <li><code>help</code>, <code>version</code> and <code>licenses</code> alone work like <code>--help</code>, <code>--version</code> and <code>--licenses</code>. <code>--licenses</code> shows the license texts of the included libraries.</li>
+          </ul>
+
+          <h3>3-2. Examples</h3>
+          <p>The quoting is for bash and PowerShell.</p>
+          <pre><code>wizgreptoolforai --keyword Tokyo --keyword sales                     # lines with both (the default is and)
+wizgreptoolforai --keyword Tokyo --keyword Osaka --condition or       # lines with either
+wizgreptoolforai --keyword '\d{3}-\d{4}' --regex                     # regular expression (.NET)
+wizgreptoolforai --keyword contract --output files                     # only the paths of matching files
+wizgreptoolforai --keyword contract --max-results 50                   # stop after 50 lines
+wizgreptoolforai --keyword VLOOKUP --type excel --excel-target formula  # search Excel formulas
+wizgreptoolforai --keyword TODO --custom-extension md,cs               # only .md and .cs files
+wizgreptoolforai --keyword TODO --type word,pdf --exclude-folder bin,obj,.git
+wizgreptoolforai --keyword invoice --path absolute --encoding utf-8    # full paths, written in UTF-8
+wizgreptoolforai --keyword price --output-file out.tsv --escape-formulas  # a file to open in Excel
+wizgreptoolforai --settings search.md --keyword other                  # replace only the keywords of the settings file</code></pre>
+
+          <h3>3-3. Argument rules</h3>
+          <ul>
+            <li>Write <code>--name value</code> or <code>--name=value</code>. An on/off setting without a value means on (<code>--regex</code> is <code>--regex on</code>). Its values are <code>on</code> and <code>off</code> (not <code>true</code> or <code>false</code>).</li>
+            <li>Quote with <code>'...'</code> in bash and PowerShell, and with <code>"..."</code> in cmd. In cmd and Windows PowerShell 5.1, never end a quoted value with <code>\</code> (<code>"C:\Docs"</code>, not <code>"C:\Docs\"</code>).</li>
+            <li>Up to five keywords: repeat <code>--keyword</code> (a comma does not separate keywords). <code>--type</code>, <code>--custom-extension</code> and <code>--exclude-extension</code> can be repeated or comma-separated. For <code>--exclude-folder</code>, repeat it or separate with <code>;</code>.</li>
+            <li>Relative paths you give are resolved against the current folder (<code>--exclude-folder</code> against <code>--folder</code>; in a settings file, against the folder of the file).</li>
+            <li>Mistakes in the arguments, the settings file and the values are all written to standard error at once, with exit code 2 (nothing is searched).</li>
+          </ul>
+
+          <h3>3-4. Settings</h3>
+          <dl class="summary-list option-list">
+            <div class="summary-row">
+              <dt><code>--keyword &lt;text&gt;</code></dt>
+              <dd><p>Required. Search keyword. Up to five; repeat <code>--keyword</code> for more than one.</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--folder &lt;path&gt;</code></dt>
+              <dd><p>Folder to search. Subfolders are always searched. Links to folders (junctions) are not followed.</p><p class="muted">Default: the current folder</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--condition and|or</code></dt>
+              <dd><p>How multiple keywords are combined. and: lines containing every keyword / or: lines containing any.</p><p class="muted">Default: and</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--type excel,word,powerpoint,pdf,text|all</code></dt>
+              <dd><p>File types to search. excel: .xlsx .xlsm .xls / word: .docx .docm .doc / powerpoint: .pptx .pptm .ppt / pdf: .pdf / text: .txt only / all: every file whatever its extension (unknown formats are read as text, and files that look binary are skipped; cannot be combined with other types or <code>--custom-extension</code>).</p><p class="muted">Default: excel,word,powerpoint,pdf,text (only the <code>--custom-extension</code> extensions when just <code>--custom-extension</code> is given)</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--custom-extension &lt;ext&gt;</code></dt>
+              <dd><p>Extension to search (<code>.csv</code>, <code>csv</code> and <code>*.csv</code> all work). Given alone, only these extensions are searched; given with <code>--type</code>, they are added to the types. Unknown formats are read as text.</p><p class="muted">Default: none</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--exclude-extension &lt;ext&gt;</code></dt>
+              <dd><p>Extension to leave out (for example <code>.bak</code>).</p><p class="muted">Default: none</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--exclude-folder &lt;name|path&gt;</code></dt>
+              <dd><p>Folder to leave out. A name alone (<code>bin</code>) excludes every folder with that name, at any depth. A path (<code>.\bin</code>, <code>src\bin</code>, <code>C:\Temp</code>) excludes that folder only. Wildcards are not supported.</p><p class="muted">Default: none</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--case-sensitive [on|off]</code></dt>
+              <dd><p>Match case.</p><p class="muted">Default: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--regex [on|off]</code></dt>
+              <dd><p>Treat keywords as .NET regular expressions. Each line (in Excel, each cell) is matched separately.</p><p class="muted">Default: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--excel-target display|formula</code></dt>
+              <dd><p>display: search by the text Excel shows (the value without the format also matches). formula: search a cell with a formula by its formula, and any other cell by its value.</p><p class="muted">Default: display</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--remove-excel-linebreaks [on|off]</code></dt>
+              <dd><p>Line breaks inside Excel cells become a space with on, and the symbol <code>↵</code> with off.</p><p class="muted">Default: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--realtime [on|off]</code></dt>
+              <dd><p>on: write each match as soon as it is found (results so far survive an interruption). off: write everything at the end. The order is the same.</p><p class="muted">Default: on</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--index [on|off]</code></dt>
+              <dd><p>Use the index, a cache of the text extracted from each file. The results are the same with on and off.</p><p class="muted">Default: on</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--index-dir &lt;path&gt;</code></dt>
+              <dd><p>Folder where the index is stored. Cannot be given with <code>--index off</code>. It must not overlap the folder to search: it is an error when the folder to search is the index folder or inside it, or when the index folder is inside the folder to search. Only the default location may be inside the folder to search; the search then skips it. The same folder written another way (in the <code>\\?\C:\...</code> form, through a junction, on a <code>subst</code> drive and so on) counts as the same place.</p><p class="muted">Default: <code>%LocalAppData%\WizGrep\Index</code></p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--rebuild-index [on|off]</code></dt>
+              <dd><p>Delete the index of the folder to search and build it again before searching. Normally unnecessary: changed files are read again automatically.</p><p class="muted">Default: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--output results|files</code></dt>
+              <dd><p>results: the matching lines (tab-separated) / files: only the paths of matching files, one per line.</p><p class="muted">Default: results</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--output-file &lt;path&gt;</code></dt>
+              <dd><p>File to write the output to (UTF-8 with BOM; an existing file is overwritten). It cannot be among the files searched.</p><p class="muted">Default: standard output</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--max-results &lt;n&gt;</code></dt>
+              <dd><p>Maximum number of lines to write (files with <code>--output files</code>). The search stops when it is reached, and standard error says so. Use this instead of <code>| head</code>.</p><p class="muted">Default: unlimited</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--path relative|absolute</code></dt>
+              <dd><p>relative: relative to <code>--folder</code> (the column header names that folder) / absolute: full paths. Paths on standard error use the same style.</p><p class="muted">Default: relative</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--show-conditions [on|off]</code></dt>
+              <dd><p>Put the search conditions at the top of the output.</p><p class="muted">Default: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--escape-formulas [on|off]</code></dt>
+              <dd><p>Turn it on when the output will be opened in Excel or another spreadsheet. Each item of a result line that starts with <code>=</code> or <code>@</code>, or with <code>+</code> or <code>-</code> and is not a number, gets a leading <code>'</code> so that it is not calculated as a formula (<code>-5</code> and <code>+1,234</code> are numbers and stay as they are). The full-width forms <code>＝</code> <code>＠</code> <code>＋</code> <code>－</code> count as well, and an item in double quotes (<code>"=1+1"</code>) is judged by what is inside the quotes. Items made of signs only, such as <code>-</code> and <code>----</code>, stay as they are. As the check looks only at how an item starts, some items that Excel would not treat as formulas (such as <code>-1e5</code>) may also get it. The column header and the search condition lines of <code>--show-conditions</code> (not the separator lines) are treated the same way, and the search conditions include a line for this setting.</p><p class="muted">Default: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--progress [on|off]</code></dt>
+              <dd><p>Write progress and a completion message to standard error.</p><p class="muted">Default: off</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--encoding auto|utf-8|console</code></dt>
+              <dd><p>Encoding of the output when piped or redirected (see 4-4). The <code>WIZGREP_ENCODING</code> environment variable also sets it (this setting wins).</p><p class="muted">Default: auto</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--lang ja|en</code></dt>
+              <dd><p>Language of messages and help. The column header, location labels and search condition headings in the output follow it too.</p><p class="muted">Default: the Windows language settings</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--settings &lt;path&gt;</code></dt>
+              <dd><p>Read a settings file (see 3-5).</p></dd>
+            </div>
+            <div class="summary-row">
+              <dt><code>--help</code> / <code>--version</code> / <code>--licenses</code></dt>
+              <dd><p>Show the usage, the version, or the license texts of the included libraries (exit code 0).</p></dd>
+            </div>
+          </dl>
+
+          <h3>3-5. Settings file</h3>
+          <p>Settings you use often can be kept in a Markdown file and read with <code>--settings</code>. Only list items of the form <code>- name: value</code> are settings. Headings, paragraphs, quotes, HTML comments and code blocks are ignored, so you can write explanations and notes freely.</p>
+          <pre><code># Searching invoices
+
+- folder: C:\Docs
+- exclude-folder: bin
+- keyword: invoice</code></pre>
+          <ul>
+            <li>It can be combined with arguments. A setting given as an argument replaces every instance of the same setting in the file.</li>
+            <li>Values are taken literally, so they need no quotes (a value in <code>"..."</code> or <code>'...'</code> is an error; only a path may be in <code>"..."</code>). Enclose a value in backticks when it has symbols, leading or trailing spaces, quotes or <code> # </code>.</li>
+            <li>List items in another form, unknown names, and setting lines that are missing the leading <code>- </code> are errors.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="output">
+        <div class="l-ja" lang="ja">
+          <h2>4. 出力と終了コード</h2>
+
+          <h3>4-1. 出力の形式</h3>
+          <p>1 行目は列見出し（ファイルパス、ファイル名、位置、内容）で、2 行目から 1 件 1 行です（<code>--folder C:\Docs</code> の例。<code>&lt;TAB&gt;</code> はタブ）。</p>
+          <pre><code>ファイルパス（C:\Docs からの相対パス）&lt;TAB&gt;ファイル名&lt;TAB&gt;位置&lt;TAB&gt;内容
+sub\見積.xlsx&lt;TAB&gt;見積.xlsx&lt;TAB&gt;[Sheet1] B3&lt;TAB&gt;東京&lt;TAB&gt;1,200&lt;TAB&gt;大阪</code></pre>
+          <ul>
+            <li>「内容」（4 列目）の中のタブは、Excel の行のセルの区切りだけです。最初の 3 つのタブで列に分けてください。</li>
+            <li>列の中に改行・タブ・制御文字は入りません。内容の改行とタブは空白に、ほかの制御文字は U+FFFD（�）に置き換えます。Excel のセル内改行は <code>↵</code> です。行末は CRLF です。</li>
+            <li>1 列目は、既定では <code>--folder</code>（省略時はカレントフォルダー）からの相対パスで、その基準のフォルダーを列見出しに書きます。<code>--path absolute</code> なら絶対パスで、列見出しは「ファイルパス」だけです。</li>
+            <li>位置の書き方の例: テキスト「12 行」、Word の本文「3 段落」、PDF「[ページ2] 12 行」、Excel「[シート名] B3」、PowerPoint「[スライド2] タイトル 1」。列見出しと位置のラベルは <code>--lang</code> に従います。</li>
+            <li><code>--output files</code> のときは、一致したファイルのパスを 1 行に 1 つ書きます（見出しはありません）。</li>
+          </ul>
+
+          <h3>4-2. 標準エラー出力</h3>
+          <ul>
+            <li>読み取れなかったファイル（壊れている、パスワード付き、ほかのプログラムが使用中など）: 「読み取れませんでした: &lt;パス&gt;」。そのファイルは検索結果に含まれません。原因は <code>%TEMP%\WizGrep.log</code> に記録されます。</li>
+            <li>一覧を読めなかったフォルダー（アクセス権が無いなど）: 「フォルダーを開けませんでした: &lt;パス&gt;」。その中のファイルは検索していません。</li>
+            <li>見つからなかったときは、検索したファイルの数と種別を 1 行で書きます。<code>--max-results</code> で打ち切ったときの知らせ、警告、進捗（<code>--progress</code> のとき）も、標準エラー出力に書きます。</li>
+          </ul>
+
+          <h3>4-3. 終了コード</h3>
+          <dl class="summary-list">
+            <div class="summary-row">
+              <dt>0</dt>
+              <dd>1 件以上見つかった（<code>--max-results</code> で打ち切ったときも）</dd>
+            </div>
+            <div class="summary-row">
+              <dt>1</dt>
+              <dd>見つからなかった（すべて検索できた）</dd>
+            </div>
+            <div class="summary-row">
+              <dt>2</dt>
+              <dd>引数や設定の誤りなどのエラー（照合に時間がかかりすぎて止めた正規表現を含む）</dd>
+            </div>
+            <div class="summary-row">
+              <dt>3</dt>
+              <dd>見つからなかったが、検索できなかったところがある（読み取れなかったファイル、開けなかったフォルダー、正規表現の時間切れ）</dd>
+            </div>
+            <div class="summary-row">
+              <dt>130</dt>
+              <dd>Ctrl+C で中断した</dd>
+            </div>
+          </dl>
+
+          <h3>4-4. 文字コード</h3>
+          <ul>
+            <li>ターミナルに直接表示するときは Unicode です。<code>--output-file</code> は常に BOM 付きの UTF-8 です。</li>
+            <li>パイプやリダイレクトでは、既定（<code>--encoding auto</code>）で、コンソールのコードページが UTF-8 のとき、Git Bash などの MSYS2 環境、<code>LANG</code> などが UTF-8 のときは UTF-8 で、それ以外はコンソールのコードページで書きます。cmd、powershell、pwsh から起動されたときは、コンソールのコードページです。</li>
+            <li>日本語が文字化けするときは、<code>--encoding utf-8</code>（読む側がコードページで読むなら <code>console</code>）を付けるか、実行するプログラムの環境変数に <code>WIZGREP_ENCODING=utf-8</code> を設定します。</li>
+          </ul>
+        </div>
+        <div class="l-en" lang="en">
+          <h2>4. Output and exit codes</h2>
+
+          <h3>4-1. Output format</h3>
+          <p>The first line is the column header (file path, file name, location, content), followed by one line per match (an example for <code>--folder C:\Docs</code>; <code>&lt;TAB&gt;</code> is a tab).</p>
+          <pre><code>File path (relative to C:\Docs)&lt;TAB&gt;File name&lt;TAB&gt;Location&lt;TAB&gt;Content
+sub\quote.xlsx&lt;TAB&gt;quote.xlsx&lt;TAB&gt;[Sheet1] B3&lt;TAB&gt;Tokyo&lt;TAB&gt;1,200&lt;TAB&gt;Osaka</code></pre>
+          <ul>
+            <li>Inside the content (the 4th column), tabs only separate the cells of an Excel row. Split each line on its first three tabs.</li>
+            <li>No column contains a line break, a tab or a control character. Line breaks and tabs in the content become spaces, and other control characters become U+FFFD (�). A line break inside an Excel cell is <code>↵</code>. Lines end with CRLF.</li>
+            <li>By default, the first column is relative to <code>--folder</code> (the current folder when it is omitted), and the column header names that folder. With <code>--path absolute</code>, it is the full path, and the header is just "File path".</li>
+            <li>Examples of locations: text "Line 12", Word body text "Paragraph 3", PDF "[Page2] Line 12", Excel "[SheetName] B3", PowerPoint "[Slide2] Title 1". The column header and location labels follow <code>--lang</code>.</li>
+            <li>With <code>--output files</code>, the path of each matching file is written, one per line (no header).</li>
+          </ul>
+
+          <h3>4-2. Standard error</h3>
+          <ul>
+            <li>Files that could not be read (damaged, password-protected, in use by another program, and so on): "Could not read: &lt;path&gt;". They are missing from the results. The reason is logged to <code>%TEMP%\WizGrep.log</code>.</li>
+            <li>Folders that could not be listed (access denied and so on): "Could not open folder: &lt;path&gt;". The files in them were not searched.</li>
+            <li>When nothing is found, one line tells how many files of which types were searched. A note when <code>--max-results</code> stopped the search, warnings, and progress (with <code>--progress</code>) are also written to standard error.</li>
+          </ul>
+
+          <h3>4-3. Exit codes</h3>
+          <dl class="summary-list">
+            <div class="summary-row">
+              <dt>0</dt>
+              <dd>Found one or more matches (also when <code>--max-results</code> stopped the search)</dd>
+            </div>
+            <div class="summary-row">
+              <dt>1</dt>
+              <dd>Not found (everything was searched)</dd>
+            </div>
+            <div class="summary-row">
+              <dt>2</dt>
+              <dd>Invalid arguments or settings, or another error (including a regular expression too slow to finish)</dd>
+            </div>
+            <div class="summary-row">
+              <dt>3</dt>
+              <dd>Not found, but something could not be searched (files that could not be read, folders that could not be opened, regular expression timeouts)</dd>
+            </div>
+            <div class="summary-row">
+              <dt>130</dt>
+              <dd>Interrupted with Ctrl+C</dd>
+            </div>
+          </dl>
+
+          <h3>4-4. Encoding</h3>
+          <ul>
+            <li>Output shown directly in a terminal is Unicode. <code>--output-file</code> is always UTF-8 with BOM.</li>
+            <li>When piped or redirected, by default (<code>--encoding auto</code>) the output is UTF-8 when the console code page is UTF-8, under MSYS2 such as Git Bash, or when <code>LANG</code> or the like says UTF-8; otherwise it is in the console code page. When started by cmd, powershell or pwsh, it is in the console code page.</li>
+            <li>If Japanese or other text is garbled, add <code>--encoding utf-8</code> (or <code>console</code> if the reader expects the code page), or set <code>WIZGREP_ENCODING=utf-8</code> in the environment of the program that runs the tool.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="privacy-policy">
+        <div class="l-ja" lang="ja">
+          <h2>5. プライバシーポリシー</h2>
+          <p>最終更新日: 2026年12月8日</p>
+          <p style="margin-top: 16px;">WizGrep Tool for AI（以下「本ツール」）は、ユーザーまたはユーザーが使う AI エージェントが指定したローカルフォルダー内のファイルを検索する、Windows のコマンドライン ツールです。本ポリシーは、本ツールがどのような情報を取り扱うかを説明するものです。Microsoft Store、Windows、または第三者のサービスやプログラムが提供する機能については、それぞれの提供者のポリシーが適用されます。</p>
+
+          <h3>5-1. 取得・利用する情報</h3>
+          <div class="info-grid">
+            <article class="panel">
+              <h3>検索条件</h3>
+              <p>本ツールは、実行時の引数と、ユーザーが <code>--settings</code> で指定した設定ファイルから、検索キーワード、検索対象のフォルダー、対象の拡張子などの検索条件を読み取ります。検索条件を保存することはなく、設定ファイルに書き込むこともありません。ただし、正規表現の照合が時間切れになったときは、その検索キーワードがエラーログに記録されます。</p>
+            </article>
+            <article class="panel">
+              <h3>検索対象ファイルの内容</h3>
+              <p>指定されたフォルダー内のファイルを読み取り、検索とインデックスの作成のために、内容をローカルで処理します。対応形式には txt、PDF、Excel、Word、PowerPoint 等が含まれます。</p>
+            </article>
+            <article class="panel">
+              <h3>インデックスデータ</h3>
+              <p>検索の高速化のため、検索対象ファイルから抽出したテキスト、位置情報、更新日時、抽出時の設定（言語や地域の設定など）を含むインデックスファイルを作成します。インデックスのフォルダー構成には、検索対象のフォルダーのパスとファイル名が含まれます。<code>--index off</code> を指定すると、インデックスを作成しません。</p>
+            </article>
+            <article class="panel">
+              <h3>エラーログ</h3>
+              <p>エラー調査のために、一時フォルダーへログファイルを出力することがあります。ログには、例外情報、スタックトレース、ファイルパス、正規表現の照合が時間切れになったときの検索キーワード等が含まれる場合があります。</p>
+            </article>
+            <article class="panel">
+              <h3>検索結果</h3>
+              <p>検索結果（検索対象ファイルの内容の一部を含みます）は、標準出力に書き出され、本ツールを実行したプログラム（ターミナルや AI エージェントなど）が受け取ります。<code>--output-file</code> を指定した場合は、そのファイルに書き出されます。</p>
+            </article>
+            <article class="panel">
+              <h3>実行環境の情報</h3>
+              <p>表示言語と出力の文字コードを決めるために、Windows の言語設定、一部の環境変数（<code>WIZGREP_ENCODING</code>、<code>LANG</code> など）、本ツールを起動したプログラムの名前を読み取ります。これらを保存することはありません。</p>
+            </article>
+          </div>
+
+          <h3>5-2. 情報の保存場所</h3>
+          <ul>
+            <li>本ツールは、検索条件や設定を保存しません（正規表現の照合が時間切れになったときに、その検索キーワードがエラーログに記録される場合を除きます）。</li>
+            <li>インデックスファイルは、<code>--index-dir</code> で指定した保存先フォルダー、または既定では <code>%LOCALAPPDATA%\WizGrep\Index</code> 配下に保存されます。Microsoft Store 版では、<code>%LOCALAPPDATA%\WizGrep</code> がまだ無い場合、Windows がこの既定の保存先をアプリ専用の場所（<code>%LOCALAPPDATA%\Packages\&lt;パッケージ名&gt;\LocalCache\Local\WizGrep\Index</code>）に作ります。</li>
+            <li>ログファイルは、一時フォルダー（<code>%TEMP%</code>）配下の <code>WizGrep.log</code> に保存される場合があります（5 MB を超えると <code>WizGrep.old.log</code> に移して書き直します）。</li>
+            <li>出力ファイルは、<code>--output-file</code> で指定した場所に保存されます。</li>
+          </ul>
+
+          <h3>5-3. 外部送信・第三者提供</h3>
+          <p>本ツールは、検索対象ファイルの内容、検索キーワード、設定情報、ログ情報を、開発者のサーバーや第三者へ送信しません。本ツールは、開発者のサーバーやインターネット上のサービスと通信せず（ユーザーまたは AI エージェントが指定したネットワーク上のフォルダーの読み書きを除く）、広告 SDK、アプリ内解析、アカウント連携、クラウド同期、独自のテレメトリ送信も実装していません。</p>
+          <p style="margin-top: 16px;">ただし、本ツールの検索結果は、本ツールを実行したプログラムに渡されます。AI エージェントから本ツールを実行した場合、受け取った検索結果をどう扱うか（AI のモデルを動かすサーバーなど、外部のサービスへ送信するかどうかを含む）は、その AI エージェントとその提供者のポリシーに従います。</p>
+
+          <h3>5-4. 権限と動作範囲</h3>
+          <p>本ツールは、Windows のコマンドライン ツールとして、実行されたときだけ動作します。指定されたフォルダー・ファイルの読み取り、インデックスの作成と削除、ログと出力ファイルの書き込みを行います。Microsoft Store 版は、デスクトップのアプリとしてファイルを読むためにフル トラスト実行機能を使用しますが、ユーザーの情報を外部へ送信することはありません。</p>
+
+          <h3>5-5. 保持期間と削除方法</h3>
+          <ul>
+            <li>インデックスファイルは、削除されるまで保持されます。<code>--rebuild-index</code> を指定すると、検索対象のフォルダーのインデックスを削除して作り直します。不要な場合は、保存先フォルダーから手動で削除できます。</li>
+            <li>Microsoft Store 版で、アプリ専用の場所に作られたインデックスファイルは、アンインストールすると削除されます。</li>
+            <li>ログファイルは、一時フォルダーから手動で削除できます。</li>
+            <li>出力ファイルは、保存先フォルダーからユーザー自身で削除してください。</li>
+          </ul>
+
+          <h3>5-6. 個人情報保護に関する補足</h3>
+          <p>本ツールは、検索対象としてユーザーの文書ファイルを扱う性質上、機密情報や個人情報を含むテキストをローカル環境で処理する可能性があります。インデックスの保存先や出力ファイルには、ユーザー自身の管理下にある保存場所を指定することを推奨します。また、AI エージェントから使う場合は、検索結果がその AI エージェントに渡ることを踏まえ、検索するフォルダーとキーワードを選んでください。</p>
+
+          <h3>5-7. 適用範囲</h3>
+          <p>本ポリシーは本ツールに適用されます。Microsoft Store、Windows OS、ターミナル、本ツールを実行する AI エージェントなどのプログラムとその提供者、またはユーザーが保存先として選択した第三者サービスや外部ストレージの取り扱いについては、それぞれの提供者のポリシーをご確認ください。</p>
+        </div>
+        <div class="l-en" lang="en">
+          <h2>5. Privacy policy</h2>
+          <p>Last updated: December 8, 2026</p>
+          <p style="margin-top: 16px;">WizGrep Tool for AI ("the tool") is a command-line tool for Windows that searches the files in local folders specified by the user or by an AI agent that the user uses. This policy describes what information the tool handles. Features provided by the Microsoft Store, Windows, or third-party services and programs are covered by the policies of their providers.</p>
+
+          <h3>5-1. Information the tool handles</h3>
+          <div class="info-grid">
+            <article class="panel">
+              <h3>Search conditions</h3>
+              <p>The tool reads the search conditions, such as the search keywords, the folder to search and the target extensions, from its arguments and from a settings file that the user specifies with <code>--settings</code>. It never saves the search conditions, and it never writes to the settings file. However, when a regular-expression match times out, that search keyword is recorded in the error log.</p>
+            </article>
+            <article class="panel">
+              <h3>Contents of the files searched</h3>
+              <p>The tool reads the files in the specified folders, and processes their contents locally to search them and to create indexes. Supported formats include txt, PDF, Excel, Word and PowerPoint.</p>
+            </article>
+            <article class="panel">
+              <h3>Index data</h3>
+              <p>To make searches faster, the tool creates index files that contain the text extracted from the files searched, their locations, modification dates, and the settings used for the extraction (such as the language and region settings). The folder structure of the index includes the paths of the folders searched and the file names. With <code>--index off</code>, no index is created.</p>
+            </article>
+            <article class="panel">
+              <h3>Error log</h3>
+              <p>The tool may write a log file to the temporary folder for investigating errors. The log may contain exception information, stack traces, file paths, the search keyword when a regular-expression match times out, and similar data.</p>
+            </article>
+            <article class="panel">
+              <h3>Search results</h3>
+              <p>The search results, which include parts of the contents of the files searched, are written to standard output and received by the program that ran the tool (a terminal, an AI agent and so on). With <code>--output-file</code>, they are written to that file.</p>
+            </article>
+            <article class="panel">
+              <h3>Information about the environment</h3>
+              <p>To choose the display language and the encoding of the output, the tool reads the language settings of Windows, some environment variables (<code>WIZGREP_ENCODING</code>, <code>LANG</code> and so on) and the name of the program that started it. It never saves them.</p>
+            </article>
+          </div>
+
+          <h3>5-2. Where information is stored</h3>
+          <ul>
+            <li>The tool does not save search conditions or settings (except that, when a regular-expression match times out, that search keyword is recorded in the error log).</li>
+            <li>Index files are saved in the folder given with <code>--index-dir</code>, or by default under <code>%LOCALAPPDATA%\WizGrep\Index</code>. In the Microsoft Store version, when <code>%LOCALAPPDATA%\WizGrep</code> does not exist yet, Windows creates this default location in a place private to the app (<code>%LOCALAPPDATA%\Packages\&lt;package name&gt;\LocalCache\Local\WizGrep\Index</code>).</li>
+            <li>The log file may be saved as <code>WizGrep.log</code> in the temporary folder (<code>%TEMP%</code>). When it grows beyond 5 MB, it is moved to <code>WizGrep.old.log</code> and a new log is started.</li>
+            <li>Output files are saved where <code>--output-file</code> specifies.</li>
+          </ul>
+
+          <h3>5-3. Sending information outside and sharing it with third parties</h3>
+          <p>The tool does not send the contents of the files searched, search keywords, settings or log information to the developer's servers or to third parties. The tool does not communicate with the developer's servers or online services (apart from reading and writing network folders specified by the user or the AI agent), and it does not include advertising SDKs, in-app analytics, account linking, cloud sync or telemetry of its own.</p>
+          <p style="margin-top: 16px;">However, the search results of the tool are passed to the program that ran it. When an AI agent runs the tool, what happens to the results it receives (including whether they are sent to an outside service, such as the servers that run the AI model) is governed by that AI agent and the policies of its provider.</p>
+
+          <h3>5-4. Permissions and scope of operation</h3>
+          <p>The tool is a command-line tool for Windows and works only while it is run. It reads the specified folders and files, creates and deletes index files, and writes the log and output files. The Microsoft Store version uses the full trust capability to read files as a desktop app, but it never sends the user's information outside.</p>
+
+          <h3>5-5. Retention and deletion</h3>
+          <ul>
+            <li>Index files are kept until they are deleted. With <code>--rebuild-index</code>, the index of the folder to search is deleted and created again. If you no longer need them, you can delete them from the index folder yourself.</li>
+            <li>In the Microsoft Store version, index files created in the place private to the app are deleted when the app is uninstalled.</li>
+            <li>Log files can be deleted from the temporary folder by hand.</li>
+            <li>Please delete output files from the folder where they were saved yourself.</li>
+          </ul>
+
+          <h3>5-6. Note on the protection of personal information</h3>
+          <p>Because the tool searches the user's document files, it may process text that includes confidential or personal information in the local environment. We recommend choosing locations under your own control for the index and for output files. When you use the tool from an AI agent, please choose the folders and keywords to search with the understanding that the results are passed to that AI agent.</p>
+
+          <h3>5-7. Scope</h3>
+          <p>This policy applies to the tool. For how the Microsoft Store, Windows, terminals, programs that run the tool such as AI agents and their providers, and third-party services or external storage that the user chooses as a save location handle information, please see the policies of their providers.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
