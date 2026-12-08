@@ -40,6 +40,12 @@ Expand-Archive $zip -DestinationPath $dest -Force
 
 It is installed when `<folder>\wizgreptoolforai\SKILL.md` exists. Restart the AI to load it.
 
+With GitHub CLI (2.90 or later), this command also installs it (`gh skill` is a preview feature). For `--agent`, give `claude-code`, `codex`, `gemini-cli`, `antigravity-cli`, `github-copilot` and so on. The Japanese version is `ja/wizgreptoolforai`.
+
+```powershell
+gh skill install KoMMet/wizgreptoolforai-docs en/wizgreptoolforai --agent claude-code --scope user
+```
+
 To use it in one project only, put it inside the project folder.
 
 | Folder (inside the project) | Read by |

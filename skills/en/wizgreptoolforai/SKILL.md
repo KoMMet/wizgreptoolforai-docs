@@ -50,15 +50,15 @@ Standard output is tab-separated. The first line is the column header; then one 
     File path (relative to C:\Docs)<TAB>File name<TAB>Location<TAB>Content
     sub\quote.xlsx<TAB>quote.xlsx<TAB>[Sheet1] B3<TAB>Tokyo<TAB>1,200<TAB>Osaka
 
-- Split on the first 3 tabs to get 4 columns. Tabs inside the 4th column (content) separate the cells of an Excel row. No column contains a line break, so the number of results is the number of lines minus the header. Lines end with CRLF (in bash, strip the trailing `\r`).
+- Split on the first 3 tabs to get 4 columns. Tabs inside the 4th column (content) separate the cells of an Excel row. No column contains a line break, so the number of results is the number of lines minus the header (a line that matches several times is one result). Lines end with CRLF (in bash, strip the trailing `\r`).
 - The first column is relative to `--folder`. The header names that folder. Add `--path absolute` for full paths.
-- Location examples: text "Line 12", Word "Paragraph 3", PDF "[Page2] Line 12", Excel "[SheetName] B3", PowerPoint "[Slide2] Title 1". Outside the body text: "[SheetName] B3 Comment", "[Slide2] Note", "[Page1] Hyperlink1", "[Object] Footnote1", "[Object] Document Properties1".
-- In Excel, one sheet row is one result. The content is the non-empty cells of that row, from the left (empty cells are left out, so the Nth field is not always the Nth column). The location is the first matching cell of the row. Other matching cells in the same row do not give more results. A line break inside a cell is shown as `↵`.
+- Location examples: text "Line 12", Word "Paragraph 3", PDF "[Page2] Line 12", Excel "[SheetName] B3", PowerPoint "[Slide2] Title 1". Outside the body text: "[SheetName] B3 Comment", "[Slide2] Note", "[Page1] Hyperlink1", "[Object] Footnote1", "[Object] Document Properties1". In PowerPoint, the text after `[Slide2]` is the name of the shape as stored in the file ("Title 1", "タイトル 1" and so on; it differs from file to file).
+- In Excel, one sheet row is one result. The content is the non-empty cells of that row, from the left (empty cells are left out, so the Nth field is not always the Nth column). The location is the leftmost matching cell of the row (with several keywords, the leftmost cell that matches any of them). Other matching cells in the same row do not give more results. To learn the cell of each keyword, search for one keyword at a time. A line break inside a cell is shown as `↵`.
 - The header line is written even when nothing matches.
 
 Standard error carries the following lines. They are not results, but use them when you report to the user. Paths are written as on standard output.
 
-- `Could not read: <path>`: a file that is damaged, password-protected, in use by another program, and so on. It was not searched. A final line "N file(s) could not be read ..." follows. The reason logged to `%TEMP%\WizGrep.log` is for developers; telling the user the paths is enough.
+- `Could not read: <path>`: a file that is damaged, password-protected, in use by another program, and so on. It was not searched. A final line "N file(s) could not be read ..." follows. The reason is logged to `%TEMP%\WizGrep.log` (technical details). Tell the user the paths first.
 - `Could not open folder: <path>`: for example, access denied. Nothing inside it was searched.
 - `0 matches in N file(s) searched (types: ...)`: N is the number of target files, including those that could not be read. When N is 0, the folder or the file types are wrong.
 - `The output reached the --max-results limit (50), so the search was stopped. ...`: there are more results (the exit code is 0).
@@ -68,9 +68,9 @@ Standard error carries the following lines. They are not results, but use them w
 
 When the cap is reached, you see only the results of the files searched first. One file may have used up the whole cap. Narrow down like this.
 
-1. See which files match: `--output files` (only the paths of matching files, one per line, no header).
+1. See which files match: `--output files` (only the paths of matching files, one per line, no header; `--max-results` then counts files).
 2. Narrow the scope: point `--folder` at a subfolder, limit the types (`--type excel`), exclude folders (`--exclude-folder`), or add a `--keyword` (AND).
-3. Make the word strict: with `--regex`, write `\bword\b` for a whole word and `^word$` for a whole Excel cell.
+3. Make the word strict: with `--regex`, write `\bword\b` for a whole word (this leaves out `line1` and the like, where a letter or digit follows) and `^word$` for a whole Excel cell.
 4. When you need everything, drop `--max-results`, write to a file with `--output-file`, and summarize that file with a script (group by the first column, for example). Do not read the raw output.
 
 Do not cut with `| head` or `Select-Object -First`: the search keeps running after they exit.
@@ -107,11 +107,11 @@ Use the .tsv extension for the output file. A .txt file or the like inside the s
 
 ### Reading one whole document
 
-`--folder` cannot take a file. Copy the document alone into a temporary folder and search it with a regular expression that matches every line. Delete the temporary folder afterwards.
+`--folder` cannot take a file. Copy the document alone into a temporary folder and search it with a regular expression that matches every line. Do not add a cap (for a long document, write it with `--output-file` and read that). `--index off` keeps no cache for the temporary folder. Delete the temporary folder afterwards.
 
     wizgreptoolforai --keyword . --regex --folder 'C:\Work\one' --index off --lang en
 
-Every non-empty line (a paragraph, an Excel row) comes out as one result with its location. The order is not always the reading order: text outside the body (document properties, hyperlinks, shapes, headers and footers, footnotes, comments and so on) comes together before or after the body text. A Word table comes out as one paragraph per cell.
+Every non-empty line (a paragraph, an Excel row) comes out as one result with its location. To look at one slide, page or sheet, filter by the start of the location (`[Slide2]`, `[Page3]`, `[SheetName]`). The order is not always the reading order: text outside the body (document properties, hyperlinks, shapes, headers and footers, footnotes, comments, slide masters and so on) comes together before or after the body text. A table gives one result per cell (a paragraph in Word, "Table/Chart" in PowerPoint; empty cells are left out).
 
 ## When nothing or too little is found, check these
 
@@ -121,6 +121,7 @@ Every non-empty line (a paragraph, an Excel row) comes out as one result with it
 - By default only Excel, Word, PowerPoint, PDF and .txt are searched. Add .md, .csv, .json, source code and the like with `--custom-extension`.
 - Besides the body text, it searches comments, notes, headers and footers, shapes and text boxes, speaker notes, text in charts and SmartArt, hyperlinks, alternative text, document properties, and PDF annotations and bookmarks.
 - Text inside images, and image-only (scanned) PDFs, cannot be searched.
+- A text file that starts with binary data (a NUL byte), and a file with no text, are skipped without a note. To list the files that text could be read from, run `--keyword . --regex --output files` (compare it with the folder listing to see which files were not read).
 - Up to 5 keywords.
 - In Git Bash, a word that starts with `/` finds nothing (see "Writing the arguments" below).
 

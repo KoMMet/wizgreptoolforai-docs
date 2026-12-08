@@ -40,6 +40,12 @@ Expand-Archive $zip -DestinationPath $dest -Force
 
 `<置き場所>\wizgreptoolforai\SKILL.md` ができていれば完了です。AI を起動し直すと読み込まれます。
 
+GitHub CLI（2.90 以降）があるときは、次のコマンドでも入れられます（`gh skill` はプレビュー版の機能です）。`--agent` には、`claude-code`、`codex`、`gemini-cli`、`antigravity-cli`、`github-copilot` などを指定します。英語版は `en/wizgreptoolforai` です。
+
+```powershell
+gh skill install KoMMet/wizgreptoolforai-docs ja/wizgreptoolforai --agent claude-code --scope user
+```
+
 1 つのプロジェクトだけで使うときは、そのプロジェクトのフォルダーの中に置きます。
 
 | 置き場所（プロジェクトの中） | 読む AI |
